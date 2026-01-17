@@ -111,6 +111,40 @@ impl ChromeRenderer {
             Orientation::Portrait => (width, height),
             Orientation::Landscape => (height, width),
         };
+
+        // If we want to skip the header on the first page, we use CSS margins
+        // with prefer_css_page_size. We still pass the margins to CDP as a fallback
+        // and to ensure Chrome reserves space for headers on other pages.
+        let (margin_top, margin_bottom, margin_left, margin_right, prefer_css) = if config.skip_header_on_first_page {
+            (
+                Some(config.margins.top),
+                Some(config.margins.bottom),
+                Some(config.margins.left),
+                Some(config.margins.right),
+                Some(true),
+            )
+        } else {
+            (
+                Some(config.margins.top),
+                Some(config.margins.bottom),
+                Some(config.margins.left),
+                Some(config.margins.right),
+                Some(config.prefer_css_page_size),
+            )
+        };
+        
+        let header_template = if config.skip_header_on_first_page {
+            config.header_template.as_ref().map(|t| {
+                format!(
+                    r#"<div style="height: 100%; width: 100%; overflow: hidden; font-size: 0;">
+                        <div style="font-size: 10px;">{}</div>
+                    </div>"#,
+                    t
+                )
+            })
+        } else {
+            config.header_template.clone()
+        };
         
         PrintToPdfParams {
             landscape: matches!(config.orientation, Orientation::Landscape).into(),
@@ -119,16 +153,16 @@ impl ChromeRenderer {
             scale: Some(config.scale),
             paper_width: Some(width),
             paper_height: Some(height),
-            margin_top: Some(config.margins.top),
-            margin_bottom: Some(config.margins.bottom),
-            margin_left: Some(config.margins.left),
-            margin_right: Some(config.margins.right),
+            margin_top,
+            margin_bottom,
+            margin_left,
+            margin_right,
             page_ranges: None,
-            header_template: config.header_template.clone(),
+            header_template,
             footer_template: config.footer_template.clone(),
             generate_document_outline: Some(false),
             generate_tagged_pdf: Some(false),
-            prefer_css_page_size: Some(config.prefer_css_page_size),
+            prefer_css_page_size: prefer_css,
             transfer_mode: None,
         }
     }
@@ -172,6 +206,41 @@ impl PdfRenderer for ChromeRenderer {
             page.evaluate("document.fonts.ready")
                 .await
                 .map_err(|e| Error::Protocol(format!("Failed to wait for fonts: {}", e)))?;
+        }
+
+        // Handle skip header on first page
+        if config.skip_header_on_first_page {
+            let (width, height) = config.page_size.dimensions_inches();
+            let (width, height) = match config.orientation {
+                Orientation::Portrait => (width, height),
+                Orientation::Landscape => (height, width),
+            };
+
+            let style = format!(
+                r#"
+                const style = document.createElement('style');
+                style.textContent = `
+                    @page {{
+                        size: {}in {}in;
+                        margin: {}in {}in {}in {}in;
+                    }}
+                    @page :first {{
+                        margin-top: 0 !important;
+                    }}
+                `;
+                document.head.appendChild(style);
+            "#,
+                width,
+                height,
+                config.margins.top,
+                config.margins.right,
+                config.margins.bottom,
+                config.margins.left
+            );
+
+            page.evaluate(style)
+                .await
+                .map_err(|e| Error::Protocol(format!("Failed to inject skip header style: {}", e)))?;
         }
 
         // Generate PDF with timeout

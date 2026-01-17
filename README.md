@@ -167,6 +167,7 @@ let pdf = PdfBuilder::new()
     .print_background(true)
     .header("<div style='font-size: 10px;'>Page <span class='pageNumber'></span></div>")
     .footer("<div style='text-align: center;'>© 2024 Your Company</div>")
+    .skip_header_on_first_page(true)
     .timeout(60)  // seconds
     .wait_for_fonts(true)  // wait for web fonts to load
     .build()
@@ -216,7 +217,8 @@ carbonpdf input.html -o output.pdf \
     --page-size A4 \
     --landscape \
     --margin 1.0 \
-    --scale 0.9
+    --scale 0.9 \
+    --no-header-first-page
 ```
 
 ## Architecture

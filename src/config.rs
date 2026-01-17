@@ -34,6 +34,9 @@ pub struct PdfConfig {
     
     /// Whether to wait for all fonts to load before rendering
     pub wait_for_fonts: bool,
+
+    /// Skip header on the first page
+    pub skip_header_on_first_page: bool,
     
     /// Generation timeout in seconds
     pub timeout_seconds: u64,
@@ -52,6 +55,7 @@ impl Default for PdfConfig {
             footer_template: None,
             prefer_css_page_size: false,
             wait_for_fonts: true,
+            skip_header_on_first_page: false,
             timeout_seconds: 30,
         }
     }

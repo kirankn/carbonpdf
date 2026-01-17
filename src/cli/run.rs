@@ -96,12 +96,24 @@ fn apply_margins(builder: PdfBuilder, cli: &Cli) -> PdfBuilder {
     }
 }
 
-fn apply_render_options(builder: PdfBuilder, cli: &Cli) -> PdfBuilder {
-    builder
+fn apply_render_options(mut builder: PdfBuilder, cli: &Cli) -> PdfBuilder {
+    builder = builder
         .scale(cli.scale)
         .print_background(!cli.no_background)
         .wait_for_fonts(!cli.no_wait_fonts)
-        .timeout(cli.timeout)
+        .skip_header_on_first_page(cli.no_header_first_page)
+        .prefer_css_page_size(cli.prefer_css_page_size)
+        .timeout(cli.timeout);
+
+    if let Some(template) = &cli.header_template {
+        builder = builder.header(template.clone());
+    }
+
+    if let Some(template) = &cli.footer_template {
+        builder = builder.footer(template.clone());
+    }
+
+    builder
 }
 
 fn apply_chrome_config(mut builder: PdfBuilder, cli: &Cli) -> PdfBuilder {

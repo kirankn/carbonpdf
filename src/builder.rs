@@ -194,6 +194,12 @@ impl PdfBuilder {
         self
     }
 
+    /// Whether to skip the header on the first page.
+    pub fn skip_header_on_first_page(mut self, skip: bool) -> Self {
+        self.config.skip_header_on_first_page = skip;
+        self
+    }
+
     /// Set footer template (HTML).
     pub fn footer<S: Into<String>>(mut self, template: S) -> Self {
         self.config.footer_template = Some(template.into());
@@ -204,6 +210,12 @@ impl PdfBuilder {
     /// Set generation timeout in seconds.
     pub fn timeout(mut self, seconds: u64) -> Self {
         self.config.timeout_seconds = seconds;
+        self
+    }
+
+    /// Whether to prefer page size defined in CSS.
+    pub fn prefer_css_page_size(mut self, prefer: bool) -> Self {
+        self.config.prefer_css_page_size = prefer;
         self
     }
 

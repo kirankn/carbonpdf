@@ -55,6 +55,22 @@ pub struct Cli {
     #[arg(long)]
     pub no_wait_fonts: bool,
 
+    /// Prefer CSS page size
+    #[arg(long)]
+    pub prefer_css_page_size: bool,
+
+    /// Skip header on the first page
+    #[arg(long)]
+    pub no_header_first_page: bool,
+
+    /// Header template (HTML)
+    #[arg(long)]
+    pub header_template: Option<String>,
+
+    /// Footer template (HTML)
+    #[arg(long)]
+    pub footer_template: Option<String>,
+
     /// Path to Chrome/Chromium binary
     #[arg(long)]
     pub chrome_path: Option<String>,
